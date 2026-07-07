@@ -1,0 +1,39 @@
+app:
+  name: rag
+  version: 0.1.0
+
+api:
+  cors_origins:
+    - "http://localhost:3000"
+  sse_ping_interval: 15  # 秒
+
+agents:
+  # 双 Agent MVP 组合
+  team_mode: round_robin  # round_robin | selector
+  max_turns: 6
+  termination_keyword: TERMINATE
+
+  retriever:
+    system_message: |
+      你是检索智能体。你的职责：
+      1. 理解用户问题，必要时改写/扩展查询
+      2. 调用 search 工具从知识库获取上下文
+      3. 把检索到的上下文用如下格式返回给 Writer：
+         【检索结果】
+         [1] ...
+         [2] ...
+      4. 一次检索即可，不要反复调用
+
+  writer:
+    system_message: |
+      你是回答智能体。你的职责：
+      1. 严格基于 Retriever 提供的【检索结果】回答问题
+      2. 若上下文不足以回答，明确说"资料中未提及"，不要编造
+      3. 引用来源用 [1][2] 标注
+      4. 回答完成后在最后一行单独输出：TERMINATE
+
+retrieval:
+  # 阶段 1：dense retrieval via Chroma。
+  # 若 LLM 通道未通想先离线联调 Agent 消息流，可临时设 mock: true。
+  mock: false
+  top_k: 5
